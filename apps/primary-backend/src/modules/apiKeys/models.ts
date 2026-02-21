@@ -36,7 +36,6 @@ export namespace ApiKeyModel {
     export const getApiKeysResponseSchema = t.Object({
         apiKeys: t.Array(t.Object({
             id: t.String(),
-            apiKey: t.String(),
             name: t.String(),
             credisConsumed: t.Number(),
             lastUsed: t.Nullable(t.Date()),

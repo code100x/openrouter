@@ -6,6 +6,15 @@ import { Gemini } from "./llms/Gemini";
 import { OpenAi } from "./llms/Openai";
 import { Claude } from "./llms/Claude";
 import { LlmResponse } from "./llms/Base";
+import { createHash } from "crypto";
+
+/**
+ * Hash an API key using SHA-256
+ * This must match the hashing logic in the primary-backend service
+ */
+function hashApiKey(rawApiKey: string): string {
+    return createHash("sha256").update(rawApiKey).digest("hex");
+}
 
 const app = new Elysia()
 .use(bearer())
@@ -13,13 +22,17 @@ const app = new Elysia()
 .post("/api/v1/chat/completions", async ({ status, bearer: apiKey, body }) => {
   const model = body.model;
   const [_companyName, providerModelName] = model.split("/");
+
+  // Validate API key by hashing and querying
+  const apiKeyHash = hashApiKey(apiKey);
   const apiKeyDb = await prisma.apiKey.findFirst({
     where: {
-      apiKey,
+      apiKeyHash,
       disabled: false,
       deleted: false
     },
     select: {
+      id: true,
       user: true
     }
   })
@@ -67,11 +80,11 @@ const app = new Elysia()
   if (provider.provider.name === "Google Vertex") {
     response = await Gemini.chat(providerModelName, body.messages)
   }
-  
+
   if (provider.provider.name === "OpenAI") {
     response = await OpenAi.chat(providerModelName, body.messages)
   }
-  
+
   if (provider.provider.name === "Claude API") {
     response = await Claude.chat(providerModelName, body.messages)
   }
@@ -79,7 +92,7 @@ const app = new Elysia()
   if (!response) {
     return status(403, {
       message: "No provider found for this model"
-    }) 
+    })
   }
 
   const creditsUsed = (response.inputTokensConsumed * provider.inputTokenCost + response.outputTokensConsumed * provider.outputTokenCost) / 10;
@@ -97,12 +110,13 @@ const app = new Elysia()
   console.log(res)
   const res2 = await prisma.apiKey.update({
     where: {
-      apiKey: apiKey
-    }, 
+      apiKeyHash: apiKeyHash
+    },
     data: {
       creditsConsumed: {
         increment: creditsUsed
-      }
+      },
+      lastUsed: new Date()
     }
   })
   console.log(res2)

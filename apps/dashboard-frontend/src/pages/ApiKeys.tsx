@@ -22,8 +22,6 @@ import {
     ToggleLeft,
     ToggleRight,
     Key,
-    Eye,
-    EyeOff,
 } from "lucide-react";
 
 export function ApiKeys() {
@@ -32,7 +30,6 @@ export function ApiKeys() {
     const nameRef = useRef<HTMLInputElement>(null);
     const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
     const [copiedId, setCopiedId] = useState<string | null>(null);
-    const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
 
     const apiKeysQuery = useQuery({
         queryKey: ["api-keys"],
@@ -91,15 +88,6 @@ export function ApiKeys() {
         await navigator.clipboard.writeText(text);
         setCopiedId(id);
         setTimeout(() => setCopiedId(null), 2000);
-    };
-
-    const toggleReveal = (id: string) => {
-        setRevealedKeys((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            return next;
-        });
     };
 
     const apiKeys = apiKeysQuery.data?.apiKeys ?? [];
@@ -229,7 +217,6 @@ export function ApiKeys() {
                                 <thead>
                                     <tr className="border-b border-border/50">
                                         <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Name</th>
-                                        <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Key</th>
                                         <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Status</th>
                                         <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Credits Used</th>
                                         <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Actions</th>
@@ -239,39 +226,6 @@ export function ApiKeys() {
                                     {apiKeys.map((key) => (
                                         <tr key={key.id} className="border-b border-border/30 last:border-0 group">
                                             <td className="px-4 py-3 font-medium">{key.name}</td>
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center gap-1.5">
-                                                    <code className="font-mono text-xs text-muted-foreground">
-                                                        {revealedKeys.has(key.id)
-                                                            ? key.apiKey
-                                                            : `${key.apiKey.slice(0, 12)}${"•".repeat(8)}`}
-                                                    </code>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon-sm"
-                                                        className="opacity-0 group-hover:opacity-100 transition-opacity"
-                                                        onClick={() => toggleReveal(key.id)}
-                                                    >
-                                                        {revealedKeys.has(key.id) ? (
-                                                            <EyeOff className="size-3" />
-                                                        ) : (
-                                                            <Eye className="size-3" />
-                                                        )}
-                                                    </Button>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon-sm"
-                                                        className="opacity-0 group-hover:opacity-100 transition-opacity"
-                                                        onClick={() => copyToClipboard(key.apiKey, key.id)}
-                                                    >
-                                                        {copiedId === key.id ? (
-                                                            <CheckCircle2 className="size-3 text-emerald-400" />
-                                                        ) : (
-                                                            <Copy className="size-3" />
-                                                        )}
-                                                    </Button>
-                                                </div>
-                                            </td>
                                             <td className="px-4 py-3">
                                                 <span
                                                     className={`inline-flex items-center gap-1.5 text-xs font-medium ${
